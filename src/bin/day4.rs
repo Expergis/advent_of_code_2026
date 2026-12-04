@@ -1,90 +1,69 @@
-use std::collections::HashMap;
-use std::fs;
-use std::cmp::max;
+
+use std::fs::File;
+use std::io::{BufRead, BufReader};
+use std::fs::{self};
+
 
 pub fn main() -> std::io::Result<()> {
-    let program = fs::read_to_string("day2_input.txt")?;
-    println!("Program = {program}");
+    let file = File::open("day4_input.txt")?;
+    let reader = BufReader::new(file);
+    let mut total = 0;
+    for line in reader.lines() {
+        let barcode = line?;
+        for pattern_len in 1..=barcode.len() {
+            let mut pattern: Vec<Option<char>> = vec![None; pattern_len];
+            let mut valid = true;
+            for (i, c) in barcode.chars().enumerate() {
+                if c == '?' {
+                    continue;
+                }
 
-    //not fancy
-    /*let mut waypoint_counts = HashMap::new();
+                let slot = i % pattern_len;
+                match pattern[slot] {
+                    None => pattern[slot] = Some(c),
+                    Some(existing) if existing == c => {}
+                    _ => {
+                        valid = false;
+                        break;
+                    }
+                }
+            }
+            if valid {
+                total += pattern_len;
+                break;
+            }
+        }
+    }
+    println!("Total instructions = {total}");
 
-    for c in program.trim().chars() {
-        *waypoint_counts.entry(c).or_insert(0) += 1;
-    }*/
+    // part 2 
+    let barcode = fs::read_to_string("day4_input.txt")?
+    .replace(['\r', '\n'], "");
+    let mut total = 0;
+    for pattern_len in 1..=barcode.len() {
+        let mut pattern: Vec<Option<char>> = vec![None; pattern_len];
+        let mut valid = true;
+        for (i, c) in barcode.chars().enumerate() {
+            if c == '?' {
+                continue;
+            }
 
-    //same but fancy 
-    let waypoint_counts: HashMap<char, usize> =
-    program.trim().chars().fold(HashMap::new(), |mut counts, c| {
-        *counts.entry(c).or_insert(0) += 1;
-        counts
-    });
-
-    let waypoints = "roygbv";
-
-    // maps waypoint chars to their indexes
-    let waypoint_index: HashMap<char, usize> = waypoints
-        .chars()
-        .enumerate()
-        .map(|(index, c)| (c, index))
-        .collect();
-    println!("Waypoint indexes: {waypoint_index:?}");
-
-    let size = waypoints.len();
-    let mut distances = vec![vec![0_u64; size]; size];
-
-    // distance between waypoints
-    for (start_index, _) in waypoints.chars().enumerate() {
-        for (dest_index, _) in waypoints.chars().enumerate() {
-            let distance = ((dest_index + size - start_index) % size) as u64;
-            let distance = if distance == 0 { size as u64 } else { distance };
-            distances[start_index][dest_index] = distance;
-
-            // println!("[{start_index}, {start_char}] -> [{dest_index}, {dest_char}] = {distance}");
+            let slot = i % pattern_len;
+            match pattern[slot] {
+                None => pattern[slot] = Some(c),
+                Some(existing) if existing == c => {}
+                _ => {
+                    valid = false;
+                    break;
+                }
+            }
+        }
+        if valid {
+            total = pattern_len;
+            break;
         }
     }
 
-    println!("Distance matrix:");
-    for row in &distances {
-        println!("{row:?}");
-    }
-
-    let mut remaining = waypoint_counts;
-    let mut rearranged = String::new();
-    let mut steps = 0_u64;
-    let mut current_waypoint = waypoints.chars().next().expect("waypoints must not be empty");
-
-    for _ in 0..program.trim().chars().count(){
-        let &start_index = waypoint_index.get(&current_waypoint).expect("current waypoint was not found");
-
-        let (&next_waypoint, &count) = remaining
-        .iter()
-        .filter(|(_, count)| **count > 0)
-        .max_by_key(|(color, _)| {
-            let &dest_index = waypoint_index
-                .get(color)
-                .expect("waypoint was not found");
-            distances[start_index][dest_index]
-        })
-        .expect("program has no instructions left");
-
-        let distance = {
-            let &dest_index = waypoint_index
-                .get(&next_waypoint)
-                .expect("waypoint was not found");
-            distances[start_index][dest_index]
-        };
-        
-        rearranged.push(next_waypoint);
-        steps += distance;
-
-        *remaining.get_mut(&next_waypoint).unwrap() -= 1;
-
-        println!("{current_waypoint} -> {next_waypoint}: distance {distance}, steps {steps}");
-
-        current_waypoint = next_waypoint;
-    }
-    println!("Rearranged program: {rearranged}");
-    println!("Steps = {steps}");
+    println!("Part 2 Total instructions = {total}");
     Ok(())
 }
