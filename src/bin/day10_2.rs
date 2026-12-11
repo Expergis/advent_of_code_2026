@@ -27,7 +27,7 @@ const DIRS: [(i32, i32); 4] = [(-1, 0), (1, 0), (0, -1), (0, 1)];
 struct Component {
     size: usize,
     start: usize,
-    /// distance from each local cell to this component's shelter
+    /// distance from each local cell to this uuuuucomponent's shelter
     dist: Vec<u32>,
     /// next[d][i] = local cell reached from i with direction d (or i if blocked)
     next: Vec<[u32; 4]>,
